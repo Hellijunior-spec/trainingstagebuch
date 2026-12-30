@@ -37,8 +37,16 @@ select pg_temp.gleich('Rückkehr-Code', public.get_state()->'me'->>'name', 'Nico
 -- Rundenstart
 select pg_temp.gleich('Voreinstellung: 6 pro Woche', (config->>'max_per_week')::int, 6) from public.game_settings;
 select pg_temp.gleich('Voreinstellung: 30 Minuten', (config->>'min_minutes')::int, 30) from public.game_settings;
--- Die folgenden Abläufe sind mit einem Wochenlimit von 5 durchgerechnet
-update public.game_settings set config = config || '{"max_per_week": 5}';
+select pg_temp.gleich('Hund nach 26 Wochen', private.dog_pos(jsonb_populate_record(null::public.rounds, jsonb_build_object('start_date', '2027-01-04', 'config', config)), '2027-12-01'), 78) from public.game_settings;
+select pg_temp.gleich('Weg endet auf 132', (private.advance(500, config, '{}')).pos, 132) from public.game_settings;
+select pg_temp.gleich('27 besondere Felder', cardinality((private.advance(132, config, '{}')).crossed), 27) from public.game_settings;
+select pg_temp.gleich('neun Aufgaben ohne Wiederholung', count(distinct k::int * 7 % 25)::int, 9) from public.game_settings, jsonb_each_text(config->'special') e(k, v) where v = 'task';
+select pg_temp.gleich('Ziel 2 jede Woche bleibt vor dem Hund', (private.advance(26 * 3 + 6 * 2, config, '{}')).pos > 78, true) from public.game_settings;
+select public.get_state(); update public.groups set first_start = '2027-01-04'; select public.get_state();
+select pg_temp.gleich('Runde endet Sonntag', end_date, '2027-07-04'::date) from public.rounds;
+delete from public.rounds; update public.groups set first_start = null;
+-- Die folgenden Abläufe sind mit 12 Wochen, 60 Feldern und Wochenlimit 5 durchgerechnet
+update public.game_settings set config = config || '{"max_per_week": 5, "weeks": 12, "fields": 60, "special": {"8": "bridge", "20": "bridge", "38": "bridge", "50": "bridge", "4": "task", "16": "task", "30": "task", "42": "task", "12": "gift", "25": "gift", "34": "gift", "55": "gift"}}';
 update public.groups set first_start = '2027-01-04';
 select pg_temp.gleich('vor dem Start', (public.get_state()->'round'->>'week')::int, 0);
 select public.set_stake('zahlt das Essen');

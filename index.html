@@ -236,9 +236,12 @@ const mini = (inner, box) => `<svg viewBox="${box}" aria-hidden="true">${inner}<
 
 /* ---------- Weg und Landschaft ---------- */
 let N = 60, SPEZ = {}, P = [], CFG = {};
+// Sechs Felder pro Reihe. Ist der Weg länger als 60 Felder, wächst die Landschaft um EX in die Höhe.
+let EX = 0, H = 1640;
+const size = () => { EX = Math.max(0, Math.floor((N - 1) / 6) - 9) * 125; H = 1640 + EX; };
 const node = n => {
   if (n >= N) return { x: 128, y: 236 };
-  const r = Math.floor(n / 6), c = n % 6, right = r % 2 === 0, gap = 1125 / Math.floor((N - 1) / 6), y = 1500 - r * gap;
+  const r = Math.floor(n / 6), c = n % 6, right = r % 2 === 0, gap = (1125 + EX) / Math.floor((N - 1) / 6), y = 1500 + EX - r * gap;
   if (c === 5) return { x: right ? 365 : 35, y: y - gap / 2 };
   const x = 76 + c * 62;
   return { x: right ? x : 400 - x, y: y + Math.sin(n * 1.3) * 9 };
@@ -254,12 +257,22 @@ const way = () => {
 const fir = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0-58L17-4H0Z" fill="var(--fir-d)"/><path d="M0-58L-17-4H0Z" fill="var(--fir)"/></g>`;
 const rock = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-24 0L-14-20L2-26L4 0Z" fill="var(--rock-l)"/><path d="M2-26L16-15L24 0H4Z" fill="var(--rock-d)"/></g>`;
 const lines = (d, n, gap) => Array.from({ length: n }, (_, i) => `<path d="${d}" transform="translate(0 ${i * gap})" fill="none" stroke="#fff" stroke-width="1.200" opacity=".16"/>`).join('');
+// Tannen zwischen den Reihen: im Wald dicht, zum Gipfel und zum Start hin weniger
+const wald = () => {
+  let out = '';
+  for (let r = 2; r * 125 < 940 + EX; r++) {
+    const y = 1462 + EX - r * 125, h = (y - 580) / (H - 900), right = r % 2 === 0, dicht = h > .35 && h < .8 ? 5 : 3;
+    if (EX && y === 1462 + EX - 875) continue; // hier liegt der zweite See
+    for (let i = 0; i < dicht; i++) out += fir((right ? 60 : 110) + (r * 83 + i * (190 / dicht) + (i * r * 17) % 23) % 220, y + (i * 7 + r * 3) % 11, .65 + (i * 3 + r * 5) % 7 * .065);
+  }
+  return out;
+};
 function drawWorld() {
   const stones = P.map((p, n) => {
     if (n === 0) return `<g class="stone" data-n="0"><rect x="${p.x - 30}" y="${p.y - 20}" width="56" height="40" fill="transparent"/><path d="M${p.x + 24} ${p.y - 17}v34" stroke="#fff" stroke-width="5"/></g>`;
     if (n === N) return `<g class="stone" data-n="${n}"><path d="M${p.x - 40} ${p.y + 6}L${p.x - 28} ${p.y - 16}H${p.x + 28}L${p.x + 40} ${p.y + 6}L${p.x + 28} ${p.y + 24}H${p.x - 28}Z" fill="#14181c" stroke="#fff" stroke-width="3"/>${Array.from({ length: 12 }, (_, i) => `<rect x="${p.x - 24 + (i % 6) * 8}" y="${p.y + (i > 5 ? 4 : -4) - (i % 2 ? 0 : 0)}" width="8" height="8" fill="${(i + (i > 5)) % 2 ? '#fff' : '#14181c'}"/>`).join('')}</g>`;
     const t = SPEZ[n];
-    if (!t) return `<g class="stone" data-n="${n}"><circle cx="${p.x}" cy="${p.y}" r="24" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="15.500" fill="#fff"/><text x="${p.x - 1}" y="${p.y + 6.500}">${n}</text></g>`;
+    if (!t) return `<g class="stone" data-n="${n}"><circle cx="${p.x}" cy="${p.y}" r="24" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="15.500" fill="#fff"/><text x="${p.x - 1}" y="${p.y + (n > 99 ? 5 : 6.500)}"${n > 99 ? ' style="font-size:14px"' : ''}>${n}</text></g>`;
     const col = { bruecke: '#57c4f2', aufgabe: '#ffd23c', geschenk: '#7be08f' }[t];
     return `<g class="stone" data-n="${n}"><g transform="translate(${p.x} ${p.y})"><path d="M-25 0L-13-22H13L25 0L13 22H-13Z" fill="#14181c" stroke="${col}" stroke-width="3.500" stroke-linejoin="round"/>${{
       bruecke: `<path d="M-11-9L-2 0L-11 9M1-9L10 0L1 9" fill="none" stroke="${col}" stroke-width="4.500" transform="scale(${P[n + 1].x < p.x ? -1 : 1} 1)"/>`,
@@ -277,17 +290,16 @@ function drawWorld() {
   <rect width="400" height="420" fill="url(#sk)"/><g class="night">${stars}</g><g class="day"></g>
   <path d="M180 420L262 236L292 268L338 176L400 262V420Z" fill="var(--snow-d)"/><path d="M338 176L400 262V420H350L330 300Z" fill="var(--rock-l)"/>
   <path d="M-20 480L60 290L84 262L128 132L128 480Z" fill="var(--rock-l)"/><path d="M128 132L176 236L200 262L300 480H128Z" fill="var(--rock-d)"/><path d="M128 132L84 262L100 250L112 276L128 246Z" fill="var(--snow)"/><path d="M128 132L176 236L160 250L150 232L128 246Z" fill="var(--snow-d)"/>
-  <path d="M0 430L90 392L190 420L300 352L400 380V720H0Z" fill="var(--rock)"/><path d="M190 420L300 352L400 380V720H250Z" fill="var(--rock-d)"/>${lines('M0 520L120 480L260 520L400 460', 5, 26)}
-  <path d="M0 660L130 604L250 640L400 580V1000H0Z" fill="var(--alp)"/><path d="M250 640L400 580V1000H180Z" fill="var(--alp-d)"/>${lines('M0 740L140 690L270 724L400 676', 6, 28)}
-  <path d="M0 920L120 868L270 900L400 850V1300H0Z" fill="var(--wood)"/><path d="M270 900L400 850V1300H140Z" fill="var(--wood-d)"/>${lines('M0 1000L140 950L280 984L400 936', 7, 30)}
-  <path d="M0 1230L110 1186L270 1210L400 1170V1640H0Z" fill="var(--mead)"/><path d="M270 1210L400 1170V1640H190Z" fill="var(--mead-d)"/>${lines('M0 1390L140 1350L270 1376L400 1336', 8, 32)}
-  <path d="M62 1322L104 1302L196 1298L250 1314L262 1330L214 1346L120 1350Z" fill="var(--water)"/><path d="M104 1302L196 1298L250 1314L160 1322Z" fill="var(--water-l)"/>
+  <path d="M0 430L90 392L190 420L300 352L400 380V${800 + EX}H0Z" fill="var(--rock)"/><path d="M190 420L300 352L400 380V${800 + EX}H250Z" fill="var(--rock-d)"/>${lines('M0 520L120 480L260 520L400 460', 5, 26)}
+  <g transform="translate(0 ${EX * .12})"><path d="M0 660L130 604L250 640L400 580V${H}H0Z" fill="var(--alp)"/><path d="M250 640L400 580V${H}H180Z" fill="var(--alp-d)"/>${lines('M0 740L140 690L270 724L400 676', 6 + EX / 90, 28)}</g>
+  <g transform="translate(0 ${EX * .4})"><path d="M0 920L120 868L270 900L400 850V${H}H0Z" fill="var(--wood)"/><path d="M270 900L400 850V${H}H140Z" fill="var(--wood-d)"/>${lines('M0 1000L140 950L280 984L400 936', 7 + EX / 60, 30)}</g>
+  <g transform="translate(0 ${EX * .8})"><path d="M0 1230L110 1186L270 1210L400 1170V${H}H0Z" fill="var(--mead)"/><path d="M270 1210L400 1170V${H}H190Z" fill="var(--mead-d)"/>${lines('M0 1390L140 1350L270 1376L400 1336', 8 + EX / 100, 32)}</g>
+  ${(EX ? [EX, EX - 750] : [0]).map(y => `<g transform="translate(0 ${y})"><path d="M62 1322L104 1302L196 1298L250 1314L262 1330L214 1346L120 1350Z" fill="var(--water)"/><path d="M104 1302L196 1298L250 1314L160 1322Z" fill="var(--water-l)"/></g>`).join('')}
   ${rock(214, 332, .9)}${rock(262, 326, .6)}${rock(120, 462, 1)}${rock(300, 580, 1)}${rock(80, 590, .7)}
-  ${fir(196, 584, .6)}${fir(150, 712, .85)}${fir(110, 706, .65)}${fir(290, 838, .7)}${fir(236, 838, .95)}${fir(190, 836, .7)}
-  ${fir(80, 962, 1)}${fir(116, 968, .8)}${fir(170, 958, 1.050)}${fir(208, 966, .8)}${fir(330, 1088, 1.050)}${fir(294, 1084, .85)}${fir(246, 1092, 1)}${fir(206, 1086, .75)}${fir(60, 1212, .9)}${fir(94, 1212, .7)}${fir(244, 1210, .8)}${fir(276, 1206, .6)}
+  ${wald()}
   <path d="${way()}" fill="none" stroke="var(--track-d)" stroke-width="46" transform="translate(4 7)"/><path d="${way()}" fill="none" stroke="var(--track-l)" stroke-width="46" stroke-linecap="round"/><path d="${way()}" fill="none" stroke="var(--track)" stroke-width="41" stroke-linecap="round"/><path d="${way()}" fill="none" stroke="var(--track-l)" stroke-width="1.500" opacity=".75" transform="translate(0 0)"/>
   ${stones}${bridges}
-  <text class="sign" x="78" y="1560" fill="#fff">START</text>
+  <text class="sign" x="78" y="${1560 + EX}" fill="#fff">START</text>
   <g><path d="M78 252V176M178 252V176" stroke="#14181c" stroke-width="6"/><path d="M72 160H184V190H72Z" fill="#c9331f" stroke="#fff" stroke-width="2.500"/><text class="sign" x="127" y="183" fill="#fff">ZIEL</text></g>
   <g id="layer"></g>`;
 }
@@ -350,7 +362,7 @@ function tween(e, to, ms, lift = 0, wob = 0) {
 const settle = async () => { const t = targets(); await Promise.all([...els].map(([id, e]) => t.has(id) && tween(e, t.get(id), 220))); sortLayer(); };
 function look(n, jump) {
   const b = $('board'); if (!b) return;
-  const r = b.getBoundingClientRect(), y = r.top + scrollY + P[n].y / 1640 * r.height;
+  const r = b.getBoundingClientRect(), y = r.top + scrollY + P[n].y / H * r.height;
   const top = document.querySelector('.top').offsetHeight, bot = document.querySelector('.dock').offsetHeight + $('nav').offsetHeight;
   scrollTo({ top: y - top - (innerHeight - top - bot) * .55, behavior: calm || jump ? 'auto' : 'smooth' });
 }
@@ -394,7 +406,7 @@ function apply(s) {
   const old = S; S = s; CFG = s.config; N = CFG.fields;
   const names = { bridge: 'bruecke', task: 'aufgabe', gift: 'geschenk' };
   SPEZ = Object.fromEntries(Object.entries(CFG.special).map(([k, v]) => [k, names[v]]));
-  P = Array.from({ length: N + 1 }, (_, n) => node(n));
+  size(); P = Array.from({ length: N + 1 }, (_, n) => node(n));
   if (!s.me.fig) return figScreen();
   if (!old || !$('nav').innerHTML || $('nav').hidden) { listen(); render(); }
   else if (tab === 'feld' && $('board')) { paint(); } else if (!busy()) render(true);
@@ -547,7 +559,7 @@ function render(keep) {
   $('nav').innerHTML = `<div>${TABS.map(([k, l]) => `<button data-a="tab" data-v="${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</div>`;
   if (tab === 'feld') {
     app.innerHTML = `<header class="top"><div class="title"><h1>Gipfelrunde</h1><span id="week"></span></div><div class="who" id="who"></div></header>
-      <main class="world"><svg id="board" viewBox="0 0 400 1640" role="img"></svg></main>
+      <main class="world"><svg id="board" viewBox="0 0 400 ${H}" role="img"></svg></main>
       <section class="dock" aria-label="Deine Woche"><div class="goal"><div class="num" id="goalnum"></div><div><div class="pips" id="pips"></div><p id="goaltxt"></p></div></div><p class="dist" id="dist"></p><button class="go" id="go" data-a="unit">Einheit geschafft</button></section>`;
     $('board').innerHTML = drawWorld(); night();
     if (stale()) shown = wanted();
