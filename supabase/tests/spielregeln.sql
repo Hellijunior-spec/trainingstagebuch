@@ -45,8 +45,9 @@ select pg_temp.gleich('Ziel 2 jede Woche bleibt vor dem Hund', (private.advance(
 select public.get_state(); update public.groups set first_start = '2027-01-04'; select public.get_state();
 select pg_temp.gleich('Runde endet Sonntag', end_date, '2027-07-04'::date) from public.rounds;
 delete from public.rounds; update public.groups set first_start = null;
--- Die folgenden Abläufe sind mit 12 Wochen, 60 Feldern und Wochenlimit 5 durchgerechnet
-update public.game_settings set config = config || '{"max_per_week": 5, "weeks": 12, "fields": 60, "special": {"8": "bridge", "20": "bridge", "38": "bridge", "50": "bridge", "4": "task", "16": "task", "30": "task", "42": "task", "12": "gift", "25": "gift", "34": "gift", "55": "gift"}}';
+select pg_temp.gleich('Voreinstellung: 4 Joker', (config->>'jokers')::int, 4) from public.game_settings;
+-- Die folgenden Abläufe sind mit 12 Wochen, 60 Feldern, Wochenlimit 5 und 2 Jokern durchgerechnet
+update public.game_settings set config = config || '{"max_per_week": 5, "jokers": 2, "weeks": 12, "fields": 60, "special": {"8": "bridge", "20": "bridge", "38": "bridge", "50": "bridge", "4": "task", "16": "task", "30": "task", "42": "task", "12": "gift", "25": "gift", "34": "gift", "55": "gift"}}';
 update public.groups set first_start = '2027-01-04';
 select pg_temp.gleich('vor dem Start', (public.get_state()->'round'->>'week')::int, 0);
 select public.set_stake('zahlt das Essen');
@@ -148,6 +149,12 @@ select pg_temp.gleich('nicht alle vor dem Hund', (public.get_state()->'past'->0-
 select pg_temp.gleich('Hund Ende', private.dog_pos(r, '2027-05-01'), 36) from public.rounds r where no = 1;
 select pg_temp.gleich('Sommerzeit Datum', private.heute(), '2027-03-30'::date);
 select public.react((select max(id) from public.news), '🔥'); select pg_temp.gleich('Reaktion', (select count(*)::int from public.reactions), 1);
+-- Vier Joker: der vierte geht, der fünfte nicht
+update public.rounds set config = config || '{"jokers": 4}' where no = 2; select pg_temp.als(4);
+select pg_temp.am('2027-04-05'); select public.use_joker(); select pg_temp.am('2027-04-12'); select public.use_joker();
+select pg_temp.am('2027-04-19'); select public.use_joker(); select pg_temp.am('2027-04-26'); select public.use_joker();
+select pg_temp.gleich('vier Joker eingesetzt', (public.get_state()->'mine'->>'jokers')::int, 4);
+select pg_temp.am('2027-05-03'); select pg_temp.fehler('fünfter Joker', 'select public.use_joker()', 'keinen Joker');
 -- Wochenlimit 6: sieben Tage Sport, sechs zählen
 update public.rounds set config = config || '{"max_per_week": 6}' where no = 2;
 select pg_temp.als(3); do $$ declare d date := '2027-04-05'; begin while d <= '2027-04-10' loop perform pg_temp.ein(d::text); d := d + 1; end loop; end $$;
