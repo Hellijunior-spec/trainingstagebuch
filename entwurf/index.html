@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Spielfeld-Entwurf</title>
+<meta name="claude:search" content="Spielbarer Entwurf eines Fitness-Brettspiels auf Deutsch: Tierfiguren hüpfen für jede Sporteinheit ein Feld weiter, auf einem gewundenen Weg mit 60 Feldern von der Wiese bis zum Gipfel. Ein fauler Schweinehund läuft hinterher. Mit Beispielspielern, Sonderfeldern und Testknöpfen zum Ausprobieren, ohne echte Daten. Illustriertes Brettspiel, Fitness-Challenge, Motivationsspiel.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root {
+  color-scheme: light dark;
+  --panel: light-dark(#ffffff, #1b2350); --ink: light-dark(#1d2350, #f3f4ff); --muted: light-dark(#565d86, #b4bbe6);
+  --line: light-dark(#dfe2f2, #333d78); --soft: light-dark(#eceefa, #27306a);
+  --sun: #ffc83a; --sun-d: #d99a10; --sun-ink: #2a1c00; --warn: light-dark(#ffe3d6, #5a2a2c); --warn-ink: light-dark(#8a2c10, #ffd2bf);
+  --sky1: light-dark(#6fc3ee, #0f1640); --sky2: light-dark(#d5f0fb, #2c3a7c);
+  --snow: light-dark(#ffffff, #aebbe6); --snow-d: light-dark(#d4e2f3, #8291c6);
+  --rock: light-dark(#a7a3bd, #4a4d7e); --rock-d: light-dark(#8b87a6, #3c3f6d);
+  --alp: light-dark(#b5d67c, #3c6460); --alp-d: light-dark(#9cc466, #335854);
+  --wood: light-dark(#69b36a, #28564f); --wood-d: light-dark(#549d5c, #214a46);
+  --mead: light-dark(#93cf62, #2f6a4c); --mead-d: light-dark(#7dbd50, #285c43);
+  --fir: light-dark(#2f7d57, #153c3a); --fir-d: light-dark(#246848, #10302f); --trunk: light-dark(#8a5a3a, #4c3636);
+  --water: light-dark(#5cbfe3, #24508c); --water-l: light-dark(#a8e2f3, #3f74b4);
+  --path: light-dark(#f3d9a0, #8a7a78); --path-d: light-dark(#d2ad6a, #5d5264);
+  --stone: light-dark(#fff8e6, #d9d3dd); --stone-d: light-dark(#c79f5c, #4a4257); --stone-ink: #5a4320;
+  --bot: env(safe-area-inset-bottom, 0px);
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { height: 100%; }
+body { margin: 0; background: var(--mead); color: var(--ink); font: 500 16px/1.45 Nunito, system-ui, sans-serif; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+h1, h2, .num, .go { font-family: 'Baloo 2', Nunito, sans-serif; line-height: 1.1; margin: 0; }
+p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ink); }
+
+.top { position: sticky; top: 0; z-index: 4; background: var(--panel); padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; border-radius: 0 0 20px 20px; box-shadow: 0 3px 0 rgb(20 25 70 / .18); }
+.title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; max-width: 560px; margin: 0 auto 4px; }
+.title h1 { font-size: 21px; font-weight: 800; }
+.title span { color: var(--muted); font-weight: 700; font-size: 14px; }
+.who { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; max-width: 560px; margin: 0 auto; }
+.who button { border: 2px solid transparent; background: none; border-radius: 14px; padding: 0 0 2px; min-height: 66px; display: grid; justify-items: center; font-size: 13px; font-weight: 800; line-height: 1.15; }
+.who button.on { background: var(--soft); border-color: var(--sun); }
+.who svg { width: 38px; height: 38px; display: block; }
+.who b { font-size: 13px; color: var(--muted); font-weight: 700; }
+
+#board { display: block; width: 100%; max-width: 560px; margin: -20px auto 0; }
+.world { background: linear-gradient(var(--sky1), var(--sky2) 260px, var(--alp) 420px, var(--wood) 60%, var(--mead)); }
+.stone text { font: 800 14px Nunito, sans-serif; fill: var(--stone-ink); text-anchor: middle; pointer-events: none; }
+.stone { cursor: pointer; }
+.pawn text { font: 800 11px Nunito, sans-serif; fill: #1d2350; text-anchor: middle; }
+.sign { font: 800 17px 'Baloo 2', sans-serif; fill: #4a2f14; text-anchor: middle; }
+
+.dock { position: sticky; bottom: 0; z-index: 4; background: var(--panel); border-radius: 22px 22px 0 0; padding: 10px 14px calc(12px + var(--bot)); box-shadow: 0 -3px 0 rgb(20 25 70 / .18); }
+.dock > * { max-width: 560px; margin-inline: auto; }
+.tests { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: thin; align-items: center; }
+.tests span { flex: none; font-size: 13px; font-weight: 800; color: var(--muted); }
+.tests button { flex: none; min-height: 44px; border-radius: 12px; border: 2px dashed var(--line); background: none; padding: 0 12px; font-weight: 700; font-size: 14px; }
+.goal { display: flex; align-items: center; gap: 12px; }
+.goal .num { font-size: 27px; font-weight: 800; white-space: nowrap; }
+.pips { display: flex; gap: 5px; }
+.pips i { width: 17px; height: 17px; border-radius: 50%; background: var(--soft); border: 2px solid var(--line); }
+.pips i.on { background: var(--sun); border-color: var(--sun-d); }
+.goal p { font-size: 14px; font-weight: 700; color: var(--muted); }
+.dist { margin: 6px auto 10px; font-weight: 700; font-size: 15px; border-radius: 10px; }
+.dist.warn { background: var(--warn); color: var(--warn-ink); padding: 6px 10px; }
+.go { display: block; width: 100%; min-height: 58px; border: 0; border-radius: 18px; background: var(--sun); color: var(--sun-ink); font-size: 23px; font-weight: 800; box-shadow: 0 5px 0 var(--sun-d); margin-bottom: 5px; }
+.go:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--sun-d); }
+
+dialog { border: 0; width: 100%; max-width: 520px; margin: auto auto 0; padding: 20px 18px calc(20px + var(--bot)); border-radius: 24px 24px 0 0; background: var(--panel); color: var(--ink); max-height: 88dvh; overflow: auto; }
+dialog::backdrop { background: rgb(12 16 50 / .55); }
+dialog h2 { font-size: 27px; font-weight: 800; }
+.st { display: grid; gap: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.alt { min-height: 50px; border: 0; border-radius: 16px; background: var(--soft); font-weight: 800; padding: 0 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { min-height: 44px; border-radius: 22px; border: 2px solid var(--line); background: none; padding: 0 14px; font-weight: 700; }
+.chips button[aria-pressed=true] { background: var(--sun); border-color: var(--sun-d); color: var(--sun-ink); }
+.inp { width: 100%; min-height: 48px; border-radius: 14px; border: 2px solid var(--line); background: transparent; padding: 0 12px; font-size: 16px; }
+.figs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.figs button { border: 2px solid var(--line); border-radius: 16px; background: none; padding: 6px 2px; font-weight: 800; font-size: 14px; }
+.figs button[aria-pressed=true] { border-color: var(--sun-d); background: var(--soft); }
+.figs svg { width: 100%; height: 64px; display: block; }
+.task { background: var(--soft); border-radius: 16px; padding: 14px; font-size: 19px; font-weight: 800; line-height: 1.3; }
+.task small { display: block; margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--muted); }
+.muted { color: var(--muted); font-size: 15px; }
+#toast { position: fixed; z-index: 6; left: 50%; translate: -50% 0; top: calc(128px + env(safe-area-inset-top, 0px)); width: max-content; max-width: min(92vw, 440px); background: #1d2350; color: #fff; font-weight: 800; padding: 11px 16px; border-radius: 16px; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#toast.on { opacity: 1; }
+.conf { position: fixed; z-index: 7; top: -20px; width: 11px; height: 16px; border-radius: 3px; pointer-events: none; }
+@media (max-width: 345px) { .goal .num { font-size: 23px; } .go { font-size: 20px; } }
+@media (min-width: 600px) { dialog { margin: auto; border-radius: 24px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="title"><h1>Gipfelrunde</h1><span id="week"></span></div>
+  <div class="who" id="who"></div>
+</header>
+<main class="world"><svg id="board" viewBox="0 0 400 1640" role="img" aria-label="Spielfeld"></svg></main>
+<section class="dock" aria-label="Deine Woche">
+  <div class="tests" id="tests"><span>Test:</span></div>
+  <div class="goal"><div class="num" id="goalnum"></div><div><div class="pips" id="pips"></div><p id="goaltxt"></p></div></div>
+  <p class="dist" id="dist"></p>
+  <button class="go" id="go">Einheit geschafft</button>
+</section>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script>
+{
+/* ---------- Einstellungen des Spiels an einer Stelle ---------- */
+const CFG = {
+  felder: 60, wochen: 12, maxProWoche: 5, zielBonus: 1, serieBonus: 2, bruecke: 2, hundProWoche: 3, warnAbstand: 2,
+  sonder: { bruecke: [8, 20, 38, 50], aufgabe: [4, 16, 30, 42], geschenk: [12, 25, 34, 55] },
+};
+const TYP = {};
+for (const [t, l] of Object.entries(CFG.sonder)) l.forEach(n => TYP[n] = t);
+const TNAME = { bruecke: 'Abkürzung', aufgabe: 'Aufgabe', geschenk: 'Geschenk' };
+const AUFGABEN = [
+  ['50 Liegestütze über den Tag verteilt', 'auf den Knien'],
+  ['60 Kniebeugen über den Tag verteilt', '30 Kniebeugen bis auf einen Stuhl'],
+  ['3 Minuten Unterarmstütz, in beliebig vielen Teilen', 'auf den Knien'],
+  ['30 Minuten spazieren gehen', '15 Minuten'],
+  ['Einen Tag lang nur Treppen, kein Aufzug', 'nur abwärts Treppen'],
+  ['100 Hampelmänner über den Tag verteilt', 'mit seitlichen Schritten statt Sprüngen'],
+  ['10 Minuten dehnen, von Kopf bis Fuß', '5 Minuten im Sitzen'],
+  ['40 Ausfallschritte, 20 pro Bein', '20 Stück, mit einer Hand an der Wand'],
+  ['2 Minuten Wandsitzen, in beliebig vielen Teilen', 'etwas höher sitzen'],
+  ['Zu drei Liedern durchtanzen', 'ein Lied'],
+  ['Beim Zähneputzen auf einem Bein stehen, morgens und abends', 'mit einem Finger am Waschbecken'],
+  ['30 Mal Beckenheben im Liegen', '15 Mal'],
+  ['Vor dem Frühstück 10 Minuten bewegen', '5 Minuten'],
+  ['40 Mal auf die Zehenspitzen und langsam zurück', 'mit Festhalten'],
+  ['20 Burpees über den Tag verteilt', 'ohne Sprung und ohne Liegestütz'],
+  ['Eine Strecke zu Fuß gehen, die du sonst fährst', 'eine Station früher aussteigen'],
+  ['Jede Stunde einmal aufstehen und 20 Schritte gehen, einen Tag lang', 'alle zwei Stunden'],
+  ['30 Mal Knie im Stand abwechselnd zum Ellenbogen', 'im Sitzen'],
+  ['30 Sekunden Seitstütz pro Seite, zweimal', 'untere Knie am Boden'],
+  ['3 Mal 10 enge Liegestütze', 'an der Wand'],
+  ['5 Minuten Schattenboxen', '2 Minuten, langsam'],
+  ['20 Mal vom Boden aufstehen, ohne die Hände zu nutzen', 'mit Händen, 10 Mal'],
+  ['Mit jemandem telefonieren und dabei die ganze Zeit gehen', 'dabei stehen'],
+  ['30 Mal Superman: in Bauchlage Arme und Beine heben', 'nur die Arme heben'],
+  ['Einen Sonnengruß lernen und 5 Mal machen', '2 Mal, mit Pausen'],
+];
+
+/* ---------- Figuren: Fuß bei 0/0, Licht von links oben ---------- */
+const FIG = {
+  fuchs: ['Fuchs', '#ef7a35', '#c9571b'], hase: ['Hase', '#c9b6dd', '#a48dc0'], eule: ['Eule', '#a9713f', '#82522a'], igel: ['Igel', '#d8a873', '#6b4a38'],
+  frosch: ['Frosch', '#5cc06c', '#3b9a50'], pinguin: ['Pinguin', '#3d4b7d', '#2b3660'], kroete: ['Schildkröte', '#8fcf9b', '#3f8a72'], baer: ['Bär', '#b77b57', '#935b3b'],
+};
+const eye = (x, y, r = 2.1) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1c1c33"/><circle cx="${x - .7}" cy="${y - .8}" r=".7" fill="#fff"/>`;
+const HEAD = {
+  fuchs: (c, d) => `<path d="M-13-36L-14-54L-3-45ZM13-36L14-54L3-45Z" fill="${d}"/><path d="M-11-40L-12-50L-5-45ZM11-40L12-50L5-45Z" fill="#ffd9c0"/><path d="M-15-38C-13-48 13-48 15-38C14-29 5-21 0-19C-5-21-14-29-15-38Z" fill="${c}"/><path d="M-15-37C-9-37-4-31 0-19C-6-21-14-29-15-37ZM15-37C9-37 4-31 0-19C6-21 14-29 15-37Z" fill="#fff5ea"/><circle cy="-21" r="2.6" fill="#1c1c33"/>${eye(-5.500, -35)}${eye(5.500, -35)}`,
+  hase: (c, d) => `<path d="M-9-42C-17-60-10-70-6-68C-1-65-1-52-3-43Z" fill="${c}"/><path d="M9-42C19-56 16-69 11-68C5-66 2-52 3-43Z" fill="${d}"/><path d="M-7-46C-11-57-8-63-6-62C-4-60-4-52-5-46Z" fill="#ffd0dc"/><circle cy="-34" r="13" fill="${c}"/><ellipse cy="-28" rx="6.500" ry="4.500" fill="#fff"/><path d="M-2-30h4l-2 2.500z" fill="#e2708c"/><path d="M-2.200-26h4.400v4h-4.400zM0-26v4" fill="#fff" stroke="#a48dc0" stroke-width=".7"/>${eye(-5.500, -36)}${eye(5.500, -36)}`,
+  eule: (c, d) => `<path d="M-14-32L-13-52L-4-45H4L13-52L14-32C14-18-14-18-14-32Z" fill="${c}"/><circle cx="-6" cy="-35" r="7" fill="#fff3d9"/><circle cx="6" cy="-35" r="7" fill="#fff3d9"/>${eye(-5, -35, 3.200)}${eye(5, -35, 3.200)}<path d="M-3-31h6l-3 6z" fill="#ffb52e"/><path d="M-13-20C-19-14-18-6-14-3C-11-8-10-14-10-20Z" fill="${d}"/><path d="M13-20C19-14 18-6 14-3C11-8 10-14 10-20Z" fill="${d}"/>`,
+  igel: (c, d) => `<path d="M-13-20L-21-24L-15-29L-22-35L-15-38L-19-47L-10-45L-9-54L-1-48L5-55L8-46L16-48L14-39L21-35L15-30L20-24L13-20Z" fill="${d}"/><path d="M-10-34C-10-44 10-44 10-34C10-25 4-20 0-20C-4-20-10-25-10-34Z" fill="${c}"/><circle cy="-25" r="3" fill="#1c1c33"/>${eye(-4.500, -33)}${eye(4.500, -33)}`,
+  frosch: (c, d) => `<circle cx="-8" cy="-45" r="6.500" fill="${c}"/><circle cx="8" cy="-45" r="6.500" fill="${d}"/><circle cx="-8" cy="-46" r="4.500" fill="#fff"/><circle cx="8" cy="-46" r="4.500" fill="#fff"/>${eye(-7.500, -46, 2.400)}${eye(8.500, -46, 2.400)}<ellipse cy="-33" rx="17" ry="11.500" fill="${c}"/><path d="M-11-32C-5-25 5-25 11-32" fill="none" stroke="#1f5a30" stroke-width="2" stroke-linecap="round"/>`,
+  pinguin: (c, d) => `<path d="M-14-32C-14-52 14-52 14-32C14-18-14-18-14-32Z" fill="${c}"/><path d="M0-40C-4-46-12-42-10-33C-9-26-4-22 0-22C4-22 9-26 10-33C12-42 4-46 0-40Z" fill="#fff"/><path d="M-5-32h10l-5 6z" fill="#ff9d2e"/>${eye(-5, -36)}${eye(5, -36)}<path d="M-13-22C-5-18 5-18 13-22V-17C5-13-5-13-13-17Z" fill="#e8433f"/><path d="M6-17l7 9-5 2-6-9z" fill="#c42f2f"/>`,
+  kroete: (c, d) => `<ellipse cx="0" cy="-15" rx="20" ry="15" fill="${d}"/><path d="M-20-14C-20-34 20-34 20-14Z" fill="#57a88a"/><path d="M-6-28H6L10-20L5-13H-5L-10-20ZM10-20H18M-10-20H-18M6-28L9-31M-6-28L-9-31" fill="none" stroke="#2f6d5b" stroke-width="2"/><ellipse cy="-39" rx="11" ry="10.500" fill="${c}"/><path d="M-5-35C-2-32 2-32 5-35" fill="none" stroke="#2f6d5b" stroke-width="1.700" stroke-linecap="round"/>${eye(-4.500, -41)}${eye(4.500, -41)}`,
+  baer: (c, d) => `<circle cx="-11" cy="-44" r="6" fill="${c}"/><circle cx="11" cy="-44" r="6" fill="${d}"/><circle cx="-11" cy="-44" r="3" fill="#f0c9ae"/><circle cx="11" cy="-44" r="3" fill="#f0c9ae"/><circle cy="-34" r="14" fill="${c}"/><ellipse cy="-28.500" rx="7.500" ry="6" fill="#f5dcc8"/><ellipse cy="-31" rx="3" ry="2.200" fill="#1c1c33"/><path d="M-3-26C-1-24 1-24 3-26" fill="none" stroke="#1c1c33" stroke-width="1.400" stroke-linecap="round"/>${eye(-6, -37)}${eye(6, -37)}`,
+};
+const pawn = (f, letter = '') => {
+  const [, c, d] = FIG[f];
+  return `<ellipse cx="3" cy="2" rx="17" ry="5" fill="#10183f" opacity=".28"/>${f === 'fuchs' ? '<path d="M10-3C26 0 27-16 20-22C21-12 14-12 9-9Z" fill="#ef7a35"/><path d="M20-22C24-18 25-12 23-8C21-13 20-16 20-22Z" fill="#fff5ea"/>' : ''}<path d="M-14 0C-15-15-9-24 0-24S15-15 14 0C8 4-8 4-14 0Z" fill="${c}"/><path d="M14 0C15-15 9-24 0-24C7-17 8-7 5 2.500C9 2 12 1.500 14 0Z" fill="${d}"/>${HEAD[f](c, d)}${letter ? `<circle cy="-8" r="7.500" fill="#fff"/><text y="-4.200">${letter}</text>` : ''}`;
+};
+/* Der Schweinehund: halb Schwein, halb Hund, ganz müde */
+const DOGHEAD = `<path d="M8-37C0-46-8-34-5-22C-3-15 4-18 7-27Z" fill="#8f5d6d"/><path d="M4-26C4-40 32-42 34-25C35-12 6-10 4-26Z" fill="#dda0a4"/><path d="M29-37C38-43 42-30 38-21C35-16 31-21 30-28Z" fill="#8f5d6d"/><ellipse cx="22" cy="-20" rx="9" ry="6.500" fill="#f4bfc0"/><ellipse cx="19" cy="-20.500" rx="1.700" ry="2.600" fill="#7a4454"/><ellipse cx="25" cy="-20.500" rx="1.700" ry="2.600" fill="#7a4454"/><circle cx="14" cy="-29" r="3.600" fill="#fff"/><circle cx="27" cy="-29" r="3.600" fill="#fff"/><circle cx="14.500" cy="-28" r="1.700" fill="#1c1c33"/><circle cx="27.500" cy="-28" r="1.700" fill="#1c1c33"/><path d="M9.800-29.500C11-34 17-34 18-29.500ZM22.800-29.500C24-34 30-34 31.200-29.500Z" fill="#c58289"/><path d="M15-12.500C19-10 25-10 28-12.500" fill="none" stroke="#7a4454" stroke-width="1.600" stroke-linecap="round"/>`;
+const DOG = `<ellipse cx="3" cy="2" rx="36" ry="6" fill="#10183f" opacity=".28"/><path d="M-29-18C-40-20-40-31-33-30C-28-29-31-23-35-25" fill="none" stroke="#c58289" stroke-width="3" stroke-linecap="round"/><path d="M-24-6h10v8h-10zM10-6h10v8H10z" fill="#a86c77"/><path d="M-31-8C-34-28-16-34 2-31C20-29 26-16 23-5C16 3-24 4-31-8Z" fill="#dda0a4"/><path d="M-31-8C-24 4 16 3 23-5C10-3-16-1-31-8Z" fill="#b97a83"/><path d="M-22-28C-12-34-6-25-13-20C-20-16-28-21-22-28Z" fill="#8f5d6d"/><path d="M-16-5h9v8h-9zM0-5h9v8H0z" fill="#c58289"/>${DOGHEAD}`;
+const BITE = `<g transform="translate(-31 6) scale(.62)">${DOGHEAD}</g><path d="M-14-6l5 1-2 5z" fill="#fff" stroke="#7a4454" stroke-width=".6"/>`;
+const mini = (inner, box) => `<svg viewBox="${box}" aria-hidden="true">${inner}</svg>`;
+
+/* ---------- Weg: je Reihe fünf Felder und eines in der Kurve ---------- */
+const node = n => {
+  if (n >= CFG.felder) return { x: 128, y: 236 };
+  const r = Math.floor(n / 6), c = n % 6, right = r % 2 === 0, y = 1500 - r * 125;
+  if (c === 5) return { x: right ? 365 : 35, y: y - 62 };
+  const x = 76 + c * 62;
+  return { x: right ? x : 400 - x, y: y + Math.sin(n * 1.3) * 9 };
+};
+const P = Array.from({ length: CFG.felder + 1 }, (_, n) => node(n));
+const way = () => {
+  let d = `M${P[0].x} ${P[0].y}`;
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[i - 1] ?? P[i], b = P[i], c = P[i + 1], e = P[i + 2] ?? c;
+    d += `C${b.x + (c.x - a.x) / 6} ${b.y + (c.y - a.y) / 6} ${c.x - (e.x - b.x) / 6} ${c.y - (e.y - b.y) / 6} ${c.x} ${c.y}`;
+  }
+  return d;
+};
+const fir = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="6" cy="1" rx="19" ry="5" fill="#10183f" opacity=".2"/><path d="M-3-10h6V1h-6z" fill="var(--trunk)"/><path d="M0-62L13-40H8L18-23H11L22-7H-22L-11-23H-18L-8-40H-13Z" fill="var(--fir)"/><path d="M0-62L13-40H8L18-23H11L22-7H4C9-24 5-44 0-62Z" fill="var(--fir-d)"/></g>`;
+const bush = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="4" cy="1" rx="22" ry="5" fill="#10183f" opacity=".18"/><path d="M-20 0C-28-12-14-20-10-17C-8-28 8-28 10-18C20-22 26-8 19 0Z" fill="var(--fir)"/><path d="M19 0C26-8 20-22 10-18C16-12 12-4 6 0Z" fill="var(--fir-d)"/><circle cx="-8" cy="-9" r="2.500" fill="#ff7b6b"/><circle cx="3" cy="-15" r="2.500" fill="#ff7b6b"/><circle cx="11" cy="-6" r="2.500" fill="#ff7b6b"/></g>`;
+const flower = (x, y, c) => `<g transform="translate(${x} ${y})"><path d="M0 0V-9" stroke="var(--fir)" stroke-width="2"/>${[0, 72, 144, 216, 288].map(a => `<circle cx="0" cy="-3.600" r="2.800" fill="${c}" transform="translate(0 -11) rotate(${a})"/>`).join('')}<circle cy="-11" r="2" fill="#ffc83a"/></g>`;
+const rock = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="4" cy="1" rx="24" ry="5" fill="#10183f" opacity=".18"/><path d="M-22 0L-17-17L-4-25L9-20L21 0Z" fill="var(--rock)"/><path d="M9-20L21 0H2L5-12Z" fill="var(--rock-d)"/><path d="M-17-17L-4-25L9-20L-3-15Z" fill="var(--snow)" opacity=".75"/></g>`;
+const cloud = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-30 0C-42-2-38-18-26-16C-24-30-2-32 2-20C12-28 28-18 22-10C34-10 34 0 26 0Z" fill="var(--snow)" opacity=".85"/>`;
+function drawWorld() {
+  const stones = P.map((p, n) => {
+    if (n === 0) return `<g class="stone" data-n="0"><ellipse cx="${p.x}" cy="${p.y + 5}" rx="34" ry="24" fill="var(--stone-d)"/><ellipse cx="${p.x}" cy="${p.y}" rx="34" ry="24" fill="var(--stone)"/></g>`;
+    if (n === CFG.felder) return `<g class="stone" data-n="${n}"><ellipse cx="${p.x}" cy="${p.y + 6}" rx="42" ry="25" fill="var(--sun-d)"/><ellipse cx="${p.x}" cy="${p.y}" rx="42" ry="25" fill="var(--sun)"/></g>`;
+    const t = TYP[n], col = { bruecke: ['#7fd0ef', '#2b87b0'], aufgabe: ['#ff9f86', '#c64f33'], geschenk: ['#d3a5f0', '#8b54b5'] }[t] ?? ['var(--stone)', 'var(--stone-d)'];
+    const rx = t ? 25 : 20, ry = t ? 20 : 15;
+    const ic = !t ? `<text x="${p.x}" y="${p.y + 5}">${n}</text>` : `<g transform="translate(${p.x} ${p.y})">${{
+      bruecke: '<path d="M-13 6V-1C-8-9 8-9 13-1V6M-6 6V-5M0 6V-7M6 6V-5" fill="none" stroke="#123f58" stroke-width="3" stroke-linecap="round"/>',
+      aufgabe: '<path d="M4-14L-9 2H-1L-4 13L9-4H1Z" fill="#fff" stroke="#7c2613" stroke-width="2" stroke-linejoin="round"/>',
+      geschenk: '<path d="M-10-3H10V10H-10Z" fill="#fff"/><path d="M-12-8H12V-2H-12Z" fill="#fff" stroke="#5a2b80" stroke-width="1.500"/><path d="M-10-2V10H10V-2M0-8V10M0-8C-9-18-12-8 0-8C12-8 9-18 0-8" fill="none" stroke="#5a2b80" stroke-width="2"/>',
+    }[t]}</g>`;
+    return `<g class="stone" data-n="${n}"><circle cx="${p.x}" cy="${p.y}" r="24" fill="transparent"/><ellipse cx="${p.x}" cy="${p.y + 5}" rx="${rx}" ry="${ry}" fill="${col[1]}"/><ellipse cx="${p.x}" cy="${p.y}" rx="${rx}" ry="${ry}" fill="${col[0]}"/>${ic}</g>`;
+  }).join('');
+  const bridges = CFG.sonder.bruecke.map(n => {
+    const a = P[n], b = P[n + CFG.bruecke], m = (a.x + b.x) / 2, y = Math.min(a.y, b.y) - 56;
+    const q = (t, o) => [(1 - t) ** 2 * a.x + 2 * t * (1 - t) * m + t * t * b.x, (1 - t) ** 2 * (a.y - 18) + 2 * t * (1 - t) * (y - 20) + t * t * (b.y - 18) + o];
+    const arc = o => `M${q(0, o)}Q${m} ${y - 20 + o} ${q(1, o)}`;
+    return `<g fill="none"><path d="${arc(3)}" stroke="#6d4326" stroke-width="13"/><path d="${arc(0)}" stroke="#c98a4e" stroke-width="12"/>${[.1, .22, .34, .46, .58, .7, .82, .94].map(t => { const [x, yy] = q(t, 0); return `<path d="M${x} ${yy - 6}v12" stroke="#8d5a33" stroke-width="2"/>`; }).join('')}${[.05, .5, .95].map(t => { const [x, yy] = q(t, 0); return `<path d="M${x} ${yy}v-17" stroke="#6d4326" stroke-width="4" stroke-linecap="round"/>`; }).join('')}<path d="${arc(-15)}" stroke="#f0c891" stroke-width="3"/></g>`;
+  }).join('');
+  const stars = Array.from({ length: 34 }, (_, i) => `<circle cx="${(i * 97) % 400}" cy="${(i * 53) % 190}" r="${1 + i % 3 * .5}" fill="#fff"/>`).join('');
+  return `<defs><linearGradient id="sk" x2="0" y2="1"><stop stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient><linearGradient id="wa" x2="0" y2="1"><stop stop-color="var(--water-l)"/><stop offset="1" stop-color="var(--water)"/></linearGradient></defs>
+  <rect width="400" height="420" fill="url(#sk)"/><g class="night">${stars}<path d="M330 60A30 30 0 1 0 352 106A36 36 0 0 1 330 60Z" fill="#ffeab0"/></g><g class="day"><circle cx="326" cy="88" r="46" fill="#fff3b8" opacity=".5"/><circle cx="326" cy="88" r="30" fill="#ffd84f"/>${cloud(215, 92, 1)}${cloud(60, 78, .7)}</g>
+  <path d="M190 420L300 190L345 262L400 205V420Z" fill="var(--snow-d)"/><path d="M-20 470L128 150L300 470Z" fill="var(--rock)"/><path d="M128 150L300 470H150C170 380 160 250 128 150Z" fill="var(--rock-d)"/><path d="M128 150L76 262C92 250 98 268 112 258C126 272 140 250 154 266C166 254 176 264 188 262Z" fill="var(--snow)"/><path d="M128 150L188 262C176 264 166 254 154 266C150 225 142 190 128 150Z" fill="var(--snow-d)"/>
+  <path d="M0 440C60 340 150 372 220 350C300 325 350 345 400 320V700H0Z" fill="var(--rock)"/><path d="M0 500C90 420 170 470 250 432C320 402 360 425 400 405V760H0Z" fill="var(--rock-d)" opacity=".6"/>
+  <path d="M0 640C70 575 150 610 230 585C310 560 350 590 400 565V1000H0Z" fill="var(--alp)"/><path d="M0 760C120 690 210 770 400 700V1000H0Z" fill="var(--alp-d)"/>
+  <path d="M0 920C90 850 190 905 270 875C330 853 370 870 400 850V1300H0Z" fill="var(--wood)"/><path d="M0 1080C120 1020 250 1090 400 1020V1300H0Z" fill="var(--wood-d)"/>
+  <path d="M0 1230C80 1180 180 1225 260 1195C330 1172 370 1190 400 1175V1640H0Z" fill="var(--mead)"/><path d="M0 1450C120 1390 260 1460 400 1400V1640H0Z" fill="var(--mead-d)"/>
+  <path d="M60 1322C80 1296 170 1292 236 1306C290 1318 268 1346 196 1348C120 1352 44 1346 60 1322Z" fill="url(#wa)" stroke="var(--path)" stroke-width="4"/><path d="M96 1320h34M150 1330h44M206 1318h24" stroke="#fff" stroke-width="2.500" stroke-linecap="round" opacity=".7"/>
+  ${rock(210, 332, .9)}${rock(258, 326, .6)}${rock(120, 462, 1)}${rock(300, 580, 1)}${rock(80, 590, .7)}
+  ${fir(210, 584, .7)}${fir(150, 712, .85)}${fir(100, 706, .65)}${bush(224, 708, .8)}${bush(290, 838, .9)}${fir(230, 838, .95)}${fir(180, 836, .7)}
+  ${fir(80, 962, 1)}${fir(130, 968, .8)}${fir(178, 958, 1.050)}${fir(226, 966, .8)}${fir(330, 1088, 1.050)}${fir(284, 1084, .85)}${fir(236, 1092, 1)}${fir(186, 1086, .75)}${bush(134, 1088, .9)}${fir(60, 1212, .9)}${bush(116, 1212, 1)}${fir(238, 1210, .8)}
+  ${[[90, 1452, '#fff'], [120, 1444, '#ff8fb0'], [152, 1456, '#fff'], [262, 1450, '#b58cf0'], [40, 1590, '#ff8fb0'], [200, 1584, '#fff'], [236, 1598, '#b58cf0'], [350, 1580, '#ff8fb0'], [320, 1602, '#fff'], [70, 838, '#fff'], [98, 830, '#b58cf0']].map(f => flower(...f)).join('')}${bush(292, 1590, 1)}${bush(120, 1600, .8)}
+  <path d="${way()}" fill="none" stroke="var(--path-d)" stroke-width="37" stroke-linecap="round" transform="translate(0 5)"/><path d="${way()}" fill="none" stroke="var(--path)" stroke-width="35" stroke-linecap="round"/>
+  ${stones}${bridges}
+  <g transform="translate(76 1552)"><path d="M-4-6h8V34h-8z" fill="#8d5a33"/><path d="M-36-12H32L42 2L32 16H-36Z" fill="#e2b071" stroke="#8d5a33" stroke-width="3" stroke-linejoin="round"/><text class="sign" y="8">Start</text></g>
+  <g transform="translate(174 236)"><path d="M-2-70h5V6h-5z" fill="#8d5a33"/><path d="M3-70C22-80 34-58 62-68V-34C34-24 22-46 3-36Z" fill="#ef4f45"/><text class="sign" x="32" y="-46" style="fill:#fff">Ziel</text></g>
+  <g id="layer"></g>`;
+}
+
+/* ---------- Spielzustand (nur im Speicher) ---------- */
+const mk = (name, fig, pos) => ({ name, fig, pos, seen: Object.keys(TYP).map(Number).filter(n => n <= pos), won: false });
+const fresh = () => ({ me: 0, week: 4, done: 2, goal: 3, dog: 10, winner: null, players: [mk('Mia', 'fuchs', 14), mk('Tim', 'baer', 10), mk('Lena', 'hase', 14), mk('Ben', 'pinguin', 21), mk('Kim', 'igel', 7)] });
+let S = fresh();
+const $ = id => document.getElementById(id), board = $('board'), dlg = $('dlg');
+const h = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const me = () => S.players[S.me];
+const felder = n => `${n} ${n === 1 ? 'Feld' : 'Felder'}`;
+let calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
+
+/* ---------- Figuren auf dem Feld ---------- */
+let els = [], dogEl;
+const put = (e, o) => { Object.assign(e.o ??= {}, o); const { x, y, s = 1, f = 1, r = 0 } = e.o; e.setAttribute('transform', `translate(${x} ${y}) rotate(${r}) scale(${s * f} ${s})`); };
+function slots(n) {
+  if (n === 1) return [[0, 0, 1]];
+  if (n === 2) return [[-15, 0, .88], [15, 2, .88]];
+  if (n === 3) return [[-17, -7, .78], [17, -7, .78], [0, 9, .78]];
+  const back = Math.floor(n / 2), front = n - back;
+  return [...Array.from({ length: back }, (_, i) => [(i - (back - 1) / 2) * 27, -13, .7]), ...Array.from({ length: front }, (_, i) => [(i - (front - 1) / 2) * 27, 10, .7])];
+}
+function targets() {
+  const by = new Map();
+  S.players.forEach((p, i) => by.set(p.pos, [...(by.get(p.pos) ?? []), i]));
+  by.set(S.dog, ['dog', ...(by.get(S.dog) ?? [])]);
+  const out = new Map();
+  for (const [n, l] of by) {
+    const sl = l[0] === 'dog' && l.length > 2 ? [[P[n].x < 90 ? 50 : -50, -8, .85], ...slots(l.length - 1)] : slots(l.length); l.forEach((id, i) => out.set(id, { x: P[n].x + sl[i][0], y: P[n].y + sl[i][1] + 4, s: sl[i][2] }));
+  }
+  return out;
+}
+const flip = n => (P[Math.min(n + 1, CFG.felder)].x < P[n].x ? -1 : 1);
+const sortLayer = () => [...els, dogEl].sort((a, b) => a.o.y - b.o.y).forEach(e => $('layer').append(e));
+function build() {
+  const L = $('layer'), NS = 'http://www.w3.org/2000/svg';
+  L.innerHTML = '';
+  const g = html => { const e = document.createElementNS(NS, 'g'); e.setAttribute('class', 'pawn'); e.innerHTML = html; L.append(e); return e; };
+  dogEl = g(DOG);
+  els = S.players.map((p, i) => g(`<g class="mark">${i === S.me ? '<path d="M-7-82H7L0-73Z" fill="#ffc83a" stroke="#2a1c00" stroke-width="1.500" stroke-linejoin="round"/>' : ''}</g>${pawn(p.fig, h(p.name[0]))}<g class="bite"></g>`));
+  const t = targets();
+  els.forEach((e, i) => put(e, t.get(i)));
+  put(dogEl, { ...t.get('dog'), f: flip(S.dog) });
+  sortLayer(); bites();
+}
+const bites = () => els.forEach((e, i) => { e.querySelector('.bite').innerHTML = S.players[i].pos < S.dog ? BITE : ''; });
+function tween(e, to, ms, lift = 0, wob = 0) {
+  if (calm) { put(e, to); return Promise.resolve(); }
+  const a = { s: 1, ...e.o }, t0 = performance.now();
+  return new Promise(res => {
+    const f = now => {
+      const t = Math.min(1, (now - t0) / ms), k = t * t * (3 - 2 * t);
+      put(e, { x: a.x + (to.x - a.x) * k, y: a.y + (to.y - a.y) * k - Math.sin(Math.PI * t) * lift, s: a.s + ((to.s ?? a.s) - a.s) * k, r: Math.sin(t * Math.PI * 4) * wob });
+      if (t < 1) requestAnimationFrame(f); else { put(e, { ...to, r: 0 }); res(); }
+    };
+    requestAnimationFrame(f);
+  });
+}
+const settle = async () => { const t = targets(); await Promise.all([...els.map((e, i) => tween(e, t.get(i), 220)), tween(dogEl, t.get('dog'), 260)]); sortLayer(); };
+function look(n, jump) {
+  const r = board.getBoundingClientRect(), y = r.top + scrollY + P[n].y / 1640 * r.height;
+  const top = document.querySelector('.top').offsetHeight, bot = document.querySelector('.dock').offsetHeight;
+  scrollTo({ top: y - top - (innerHeight - top - bot) * .55, behavior: calm || jump ? 'auto' : 'smooth' });
+}
+
+/* ---------- Züge: laufen nacheinander, nie durcheinander ---------- */
+let q = Promise.resolve();
+const run = f => (q = q.then(f).catch(e => console.error(e)));
+async function step(i, to, lift) {
+  const p = S.players[i], e = els[i], was = p.pos < S.dog, tie = p.pos === S.dog;
+  $('layer').append(e);
+  look(to);
+  await tween(e, { x: P[to].x, y: P[to].y + 4, s: 1 }, lift > 40 ? 620 : 330, lift);
+  p.pos = to; paint(); bites();
+  if (was && to >= S.dog) { say(`${p.name} hat den Schweinehund abgeschüttelt`); await wait(700); }
+}
+async function move(i, n) {
+  const p = S.players[i], cards = [];
+  for (let k = 0; k < n && p.pos < CFG.felder; k++) {
+    await step(i, p.pos + 1, 26);
+    await trigger(i, cards);
+  }
+  await settle();
+  if (p.pos >= CFG.felder && !p.won) await arrive(i);
+  for (const t of cards) await (t === 'aufgabe' ? taskCard(i) : giftCard(i));
+}
+async function trigger(i, cards) {
+  const p = S.players[i], n = p.pos, t = TYP[n];
+  if (!t || p.seen.includes(n)) return;
+  p.seen.push(n);
+  pulse(n);
+  if (t === 'bruecke') { say(`Abkürzung! ${p.name} nimmt die Brücke`); await wait(450); await step(i, Math.min(n + CFG.bruecke, CFG.felder), 74); }
+  else { cards.push(t); await wait(250); }
+}
+function pulse(n) {
+  if (calm) return;
+  const c = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+  for (const [k, v] of Object.entries({ cx: P[n].x, cy: P[n].y, rx: 25, ry: 20, fill: 'none', stroke: '#fff', 'stroke-width': 5 })) c.setAttribute(k, v);
+  $('layer').before(c);
+  c.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: 750, easing: 'ease-out' }).finished.finally(() => c.remove());
+  c.style.transformOrigin = `${P[n].x}px ${P[n].y}px`;
+}
+async function dogWalk(n) {
+  for (let k = 0; k < n && S.dog < CFG.felder; k++) {
+    const to = S.dog + 1, before = S.players.map(p => p.pos >= S.dog);
+    look(to); put(dogEl, { f: flip(S.dog) });
+    await tween(dogEl, { x: P[to].x, y: P[to].y + 4, s: 1 }, 900, 4, 5);
+    S.dog = to; paint(); bites();
+    const caught = S.players.filter((p, i) => before[i] && p.pos < to);
+    if (caught.length) { say(`${new Intl.ListFormat('de').format(caught.map(p => p.name))}: Der Schweinehund hängt am Hosenbein!`); await wait(900); }
+  }
+  put(dogEl, { f: flip(S.dog) });
+  await settle();
+}
+
+/* ---------- Karten ---------- */
+let done = null;
+const close = v => { const d = done; done = null; if (dlg.open) dlg.close(); d?.(v); };
+dlg.addEventListener('close', () => { const d = done; done = null; d?.(null); });
+dlg.addEventListener('click', e => { if (e.target === dlg) close(null); });
+const card = (html, bind) => new Promise(r => { dlg.innerHTML = `<div class="st">${html}</div>`; done = r; const t = dlg.querySelector('h2'); t.tabIndex = -1; t.autofocus = true; t.style.outline = 'none'; dlg.showModal(); bind?.(); dlg.querySelectorAll('[data-v]').forEach(b => b.onclick = () => close(b.dataset.v)); });
+const press = sel => dlg.querySelectorAll(sel).forEach(b => b.onclick = () => dlg.querySelectorAll(sel).forEach(x => x.setAttribute('aria-pressed', x === b && b.getAttribute('aria-pressed') !== 'true')));
+
+async function unitCard() {
+  const v = await card(`<h2>Stark! Wann war das?</h2><p class="muted">Mindestens 20 Minuten, egal welche Sportart.</p>
+    <div class="pair"><button class="go" data-v="heute">Heute</button><button class="alt" data-v="gestern">Gestern</button></div>
+    <details><summary><strong>Sportart oder Notiz dazu</strong> <span class="muted">(freiwillig)</span></summary><div class="st" style="margin-top:12px"><div class="chips">${['Kraft', 'Laufen', 'Rad', 'Yoga', 'Fußball', 'Rudern', 'Anderes'].map(x => `<button aria-pressed="false">${x}</button>`).join('')}</div><input class="inp" id="note" maxlength="120" aria-label="Notiz" placeholder="Notiz"></div></details>`, () => press('.chips button'));
+  if (!v) return;
+  if (S.done >= CFG.maxProWoche) return say(`Diese Woche zählen ${CFG.maxProWoche} Einheiten. Gönn dir eine Pause!`);
+  S.done++; paint();
+  const hit = S.done === S.goal, i = S.me;
+  await move(i, 1);
+  if (hit) { say(`Wochenziel geschafft: +${CFG.zielBonus} Bonusfeld`); await wait(900); await move(i, CFG.zielBonus); }
+}
+async function taskCard(i) {
+  const [t, l] = AUFGABEN[Math.floor(Math.random() * AUFGABEN.length)], p = S.players[i];
+  if (i !== S.me) return say(`${p.name} hat eine Aufgabe gezogen`);
+  const v = await card(`<h2>Deine Mini-Aufgabe</h2><div class="task">${t}<small>Leichter: ${l}</small></div><p class="muted">Du hast 48 Stunden Zeit. Geschafft bringt 1 Feld, sonst passiert nichts.</p>
+    <button class="go" data-v="ja">Geschafft</button><button class="alt" data-v="nein">Lieber nicht</button>`);
+  if (v === 'ja') { say('Aufgabe geschafft: +1 Feld'); await wait(500); await move(i, 1); }
+}
+async function giftCard(i) {
+  const p = S.players[i];
+  if (i !== S.me) return say(`${p.name} darf ein Feld verschenken`);
+  const o = S.players.map((x, k) => [x, k]).filter(([x, k]) => k !== i && x.pos < CFG.felder);
+  if (!o.length) return say('Alle anderen sind schon im Ziel');
+  let msg = '';
+  const v = await card(`<h2>Wem schenkst du 1 Feld?</h2><input class="inp" id="gmsg" maxlength="80" aria-label="Kurze Nachricht" placeholder="Kurze Nachricht, wenn du magst"><div class="figs">${o.map(([x, k]) => `<button data-v="${k}">${mini(pawn(x.fig), '-24 -72 48 76')}${h(x.name)}</button>`).join('')}</div>`, () => $('gmsg').oninput = e => msg = e.target.value.trim());
+  if (v == null) return say('Geschenk aufgehoben, du kannst es später vergeben');
+  say(`${p.name} hat ${S.players[v].name} 1 Feld geschenkt${msg ? `: „${msg}“` : ''}`);
+  await wait(900); await move(Number(v), 1);
+}
+async function arrive(i) {
+  const p = S.players[i]; p.won = true;
+  const first = !S.winner; S.winner ??= p.name;
+  confetti(first ? 70 : 25); hop([els[i]]);
+  await card(`<h2>${first ? `${h(p.name)} gewinnt die Runde!` : `${h(p.name)} ist im Ziel!`}</h2>${mini(pawn(p.fig), '-60 -74 120 82')}<p>${first ? 'Als Erstes oben am Gipfel. Die anderen spielen bis zum Rundenende weiter, denn der Schweinehund ist noch unterwegs.' : 'Oben angekommen. Jetzt die anderen anfeuern!'}</p><button class="go" data-v="ok">Weiter</button>`);
+}
+async function groupWin() {
+  S.week = CFG.wochen; S.dog = 36; S.players.forEach((p, k) => { p.pos = Math.max(p.pos, [58, 41, 49, 60, 38][k]); p.seen = Object.keys(TYP).map(Number); if (p.pos === CFG.felder) { p.won = true; S.winner ??= p.name; } });
+  build(); paint(); look(41); await wait(500);
+  confetti(110); await hop(els);
+  await card(`<h2>Ihr habt ihn alle abgehängt!</h2>${mini(`<g transform="translate(-44 0)">${DOG}</g><g transform="translate(34 0)"><path d="M0 0V-46" stroke="#8d5a33" stroke-width="3"/><path d="M0-46C10-52 18-40 30-46V-26C18-20 10-32 0-26Z" fill="#fff" stroke="#b4b9d6"/></g>`, '-90 -56 160 64')}<p>Am Ende der Runde steht niemand hinter dem Schweinehund. Die ganze Gruppe gewinnt, und der Einsatz fällt aus.</p><button class="go" data-v="ok">Weiter</button>`);
+}
+const hop = list => calm ? Promise.resolve() : Promise.all(list.map(async (e, k) => { await wait(k * 90); for (let j = 0; j < 3; j++) await tween(e, { x: e.o.x, y: e.o.y }, 360, 30); }));
+function confetti(n) {
+  if (calm) return;
+  for (let k = 0; k < n; k++) {
+    const c = document.createElement('i'); c.className = 'conf';
+    c.style.cssText = `left:${Math.random() * 100}vw;background:${['#ffc83a', '#ef4f45', '#5cc06c', '#7fd0ef', '#d3a5f0'][k % 5]}`;
+    (dlg.open ? dlg : document.body).append(c);
+    c.animate([{ transform: 'none' }, { transform: `translate(${Math.random() * 120 - 60}px, 108vh) rotate(${Math.random() * 900}deg)` }], { duration: 1900 + Math.random() * 1500, delay: Math.random() * 500, easing: 'cubic-bezier(.3,.1,.7,1)' }).finished.finally(() => c.remove());
+  }
+}
+async function figCard() {
+  const v = await card(`<h2>Wähl deine Figur</h2><div class="figs">${Object.entries(FIG).map(([k, f]) => `<button data-v="${k}" aria-pressed="${me().fig === k}">${mini(pawn(k), '-26 -74 52 80')}${f[0]}</button>`).join('')}</div>`);
+  if (v) { me().fig = v; build(); paint(); }
+}
+
+/* ---------- Anzeige ---------- */
+let tt;
+function say(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2800); }
+function paint() {
+  $('week').textContent = `Woche ${S.week} von ${CFG.wochen}`;
+  $('who').innerHTML = S.players.map((p, i) => `<button data-i="${i}" class="${i === S.me ? 'on' : ''}" aria-label="${h(p.name)}, Feld ${p.pos}${p.pos < S.dog ? ', eingeholt' : ''}. Zeigen">${mini(pawn(p.fig) + (p.pos < S.dog ? BITE : ''), p.pos < S.dog ? '-32 -72 60 78' : '-24 -72 48 78')}${i === S.me ? 'Du' : h(p.name)}<b>${p.pos >= CFG.felder ? 'Ziel' : p.pos}</b></button>`).join('')
+    + `<button data-i="dog" aria-label="Schweinehund, Feld ${S.dog}. Zeigen">${mini(DOG, '-42 -52 86 64')}Hund<b>${S.dog}</b></button>`;
+  $('goalnum').textContent = `${S.done} von ${S.goal}`;
+  $('pips').innerHTML = Array.from({ length: Math.max(S.goal, S.done) }, (_, i) => `<i class="${i < S.done ? 'on' : ''}"></i>`).join('');
+  $('goaltxt').textContent = S.done >= S.goal ? 'Wochenziel geschafft!' : `noch ${S.goal - S.done} bis zum Bonus`;
+  const d = me().pos - S.dog, e = $('dist');
+  e.className = 'dist' + (d <= CFG.warnAbstand ? ' warn' : '');
+  e.textContent = d < 0 ? `Der Schweinehund hängt dir am Hosenbein. ${felder(-d)} bis zum Abschütteln.`
+    : d === 0 ? 'Du stehst neben dem Schweinehund. Gerade noch sicher!'
+    : d <= CFG.warnAbstand ? `Nur noch ${felder(d)} vor dem Schweinehund. Eine Einheit hilft!`
+    : `Du bist ${felder(d)} vor dem Schweinehund.`;
+  board.setAttribute('aria-label', `Spielfeld. ${S.players.map(p => `${p.name} auf Feld ${p.pos}`).join(', ')}, Schweinehund auf Feld ${S.dog}.`);
+}
+const night = () => { const r = document.documentElement, a = r.dataset.theme; const n = a ? a === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; board.querySelector('.night').style.display = n ? '' : 'none'; board.querySelector('.day').style.display = n ? 'none' : ''; return n; };
+
+/* ---------- Testknöpfe ---------- */
+const next = t => CFG.sonder[t].find(n => n > me().pos && !me().seen.includes(n));
+const until = t => async () => { const n = next(t); if (!n) return say(`Kein Feld „${TNAME[t]}“ mehr vor ${me().name}`); await move(S.me, n - me().pos); };
+const TESTS = {
+  'Eine Woche vergeht': async () => { if (S.week >= CFG.wochen) return say('Die Runde ist zu Ende. Tipp auf „Neu starten“.'); await dogWalk(CFG.hundProWoche); S.week++; S.done = 0; paint(); look(me().pos); },
+  'Zur Brücke': until('bruecke'), 'Zur Aufgabe': until('aufgabe'), 'Zum Geschenk': until('geschenk'),
+  'Schweinehund +1': () => dogWalk(1),
+  'Einholen lassen': async () => { if (me().pos >= CFG.felder) return say('Im Ziel bist du sicher'); await dogWalk(Math.max(1, me().pos - S.dog + 1)); },
+  'Abschütteln': async () => { if (me().pos >= S.dog) return say('Du bist gerade gar nicht eingeholt'); await move(S.me, S.dog - me().pos + 1); },
+  'Viererserie +2': async () => { say(`Vier Wochen in Folge: +${CFG.serieBonus} Felder`); await wait(600); await move(S.me, CFG.serieBonus); },
+  'Andere ziehen': async () => { for (let i = 0; i < S.players.length; i++) if (i !== S.me) await move(i, 1); look(me().pos); },
+  'Alle auf ein Feld': async () => { S.players.forEach(p => p.pos = Math.min(me().pos, 59)); S.dog = me().pos; paint(); bites(); await settle(); look(me().pos); },
+  'Ins Ziel': async () => { me().seen = Object.keys(TYP).map(Number); if (me().pos < 56) { me().pos = 56; build(); paint(); } await move(S.me, CFG.felder - me().pos); },
+  'Gruppensieg': groupWin,
+  'Spieler wechseln': async () => { S.me = (S.me + 1) % S.players.length; build(); paint(); look(me().pos); say(`Du spielst jetzt ${me().name}`); },
+  'Figur wählen': figCard,
+  'Tag / Nacht': async () => { document.documentElement.dataset.theme = night() ? 'light' : 'dark'; night(); },
+  'Bewegung an/aus': async () => { calm = !calm; say(calm ? 'Bewegung reduziert' : 'Bewegung an'); },
+  'Neu starten': async () => { S = fresh(); build(); paint(); look(me().pos); },
+};
+$('tests').innerHTML += Object.keys(TESTS).map(k => `<button data-t="${k}">${k}</button>`).join('');
+$('tests').onclick = e => { const k = e.target.dataset.t; if (k) run(TESTS[k]); };
+$('go').onclick = () => run(unitCard);
+$('who').onclick = e => { const b = e.target.closest('[data-i]'); if (b) look(b.dataset.i === 'dog' ? S.dog : S.players[b.dataset.i].pos); };
+board.onclick = e => {
+  const g = e.target.closest('.stone'); if (!g) return;
+  const n = Number(g.dataset.n), w = [...S.players.filter(p => p.pos === n).map(p => p.name), ...(S.dog === n ? ['der Schweinehund'] : [])];
+  const info = { bruecke: 'Abkürzung, 2 Felder vor', aufgabe: 'Mini-Aufgabe, bringt 1 Feld', geschenk: 'Schenk jemandem 1 Feld' }[TYP[n]];
+  say(`${n === 0 ? 'Start' : n === CFG.felder ? 'Ziel' : `Feld ${n}`}${info ? `: ${info}` : ''}${w.length ? `. Hier: ${w.join(', ')}` : ''}`);
+};
+board.innerHTML = drawWorld();
+const start = d => { if (d?.players) S = d; build(); paint(); night(); look(me().pos, true); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', night);
+new MutationObserver(night).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+const hot = window.claude?.hot; hot?.snapshot?.(() => S);
+if (hot?.ready) hot.ready(start); else start(hot?.data);
+document.fonts?.ready.then(() => look(me().pos, true));
+}
+</script>
+</body>
+</html>
