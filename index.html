@@ -473,7 +473,7 @@ function unitCard() {
     }
     await act('log_workout', { p_id: id, p_day: day, p_sport: sport, p_note: $('note').value, p_photo: path });
   };
-  card(`<h2>Wann war deine Einheit?</h2><p class="muted">Mindestens 20 Minuten, egal welche Sportart.</p>
+  card(`<h2>Wann war deine Einheit?</h2><p class="muted">Mindestens ${CFG.min_minutes} Minuten, egal welche Sportart.</p>
     <div class="pair"><button class="go" id="bh" ${has(t) ? 'disabled' : ''}>${has(t) ? 'Heute ✓' : 'Heute'}</button><button class="alt" id="bg" ${has(g) || zuFrueh ? 'disabled' : ''}>${has(g) ? 'Gestern ✓' : 'Gestern'}</button></div><p class="err" role="alert"></p>
     <details><summary>Sportart, Notiz oder Foto dazu (freiwillig)</summary><div class="st"><div class="chips">${['Kraft', 'Laufen', 'Rad', 'Rudern', 'Yoga', 'Fußball', 'Schwimmen', 'Anderes'].map(x => `<button aria-pressed="false">${x}</button>`).join('')}</div>
     <input class="inp" id="note" maxlength="200" aria-label="Notiz" placeholder="Notiz"><label>Foto<input type="file" id="foto" accept="image/*"></label><p class="muted small">Sieht nur deine Gruppe.</p></div></details>`, () => {
@@ -599,7 +599,7 @@ function vGruppe() {
 function vRegeln() {
   const c = CFG, tage = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'], n = c.dog_days.length;
   const sec = (t, l) => `<section><h2>${t}</h2><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`;
-  return `<h1>Regeln</h1>` + sec('Einheiten', ['1 Einheit = 1 Feld. Jede Sportart zählt gleich, ab 20 Minuten.', `Eine pro Tag, höchstens ${c.max_per_week} pro Woche zählen.`, `Eintragen geht für heute und gestern, löschen ${c.delete_hours} Stunden lang.`, 'Niemand geht rückwärts, außer du löschst einen Eintrag.'])
+  return `<h1>Regeln</h1>` + sec('Einheiten', [`1 Einheit = 1 Feld. Jede Sportart zählt gleich, ab ${c.min_minutes} Minuten.`, `Eine pro Tag, höchstens ${c.max_per_week} pro Woche zählen.`, `Eintragen geht für heute und gestern, löschen ${c.delete_hours} Stunden lang.`, 'Niemand geht rückwärts, außer du löschst einen Eintrag.'])
   + sec('Wochenziel und Serie', [`Du wählst 2 bis 5 Einheiten pro Woche. Geschafft bringt sofort ${felder(c.goal_bonus)} extra.`, `${c.streak_len} geschaffte Wochen in Folge bringen ${felder(c.streak_bonus)}. Mit jeder Runde beginnt die Serie neu.`, 'Ein neues Ziel gilt ab der nächsten Woche.', `Du hast ${c.jokers} Joker pro Runde. In einer Joker-Woche entfallen Ziel und Bonus, die Serie bleibt.`])
   + sec('Besondere Felder', [`Blau, Abkürzung: ${felder(c.bridge_steps)} vor.`, `Gelb, Aufgabe: ${c.task_hours} Stunden Zeit, geschafft bringt 1 Feld.`, 'Grün, Geschenk: Eine andere Figur deiner Wahl rückt 1 Feld vor.', 'Sie wirken auch beim Überqueren, aber nur einmal pro Runde.'])
   + sec('Der Schweinehund', [`Er läuft ${felder(n)} pro Woche: am Ende von ${liste(c.dog_days.map(d => tage[d]))}. Er wartet nie.`, 'Stehst du hinter ihm, hängt er dir am Bein. Felder verlierst du nicht. Gleichauf ist sicher.', `Joker-Wochen und volle Wochen vor deinem Einstieg schreiben dir je ${felder(n)} im Vergleich mit ihm gut.`])

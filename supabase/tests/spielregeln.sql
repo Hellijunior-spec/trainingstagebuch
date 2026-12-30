@@ -35,6 +35,10 @@ select pg_temp.als(1); select public.new_return_code() as rc \gset
 select pg_temp.als(9); select public.redeem_return_code(lower(:'rc'));
 select pg_temp.gleich('Rückkehr-Code', public.get_state()->'me'->>'name', 'Nico');
 -- Rundenstart
+select pg_temp.gleich('Voreinstellung: 6 pro Woche', (config->>'max_per_week')::int, 6) from public.game_settings;
+select pg_temp.gleich('Voreinstellung: 30 Minuten', (config->>'min_minutes')::int, 30) from public.game_settings;
+-- Die folgenden Abläufe sind mit einem Wochenlimit von 5 durchgerechnet
+update public.game_settings set config = config || '{"max_per_week": 5}';
 update public.groups set first_start = '2027-01-04';
 select pg_temp.gleich('vor dem Start', (public.get_state()->'round'->>'week')::int, 0);
 select public.set_stake('zahlt das Essen');
@@ -136,5 +140,11 @@ select pg_temp.gleich('nicht alle vor dem Hund', (public.get_state()->'past'->0-
 select pg_temp.gleich('Hund Ende', private.dog_pos(r, '2027-05-01'), 36) from public.rounds r where no = 1;
 select pg_temp.gleich('Sommerzeit Datum', private.heute(), '2027-03-30'::date);
 select public.react((select max(id) from public.news), '🔥'); select pg_temp.gleich('Reaktion', (select count(*)::int from public.reactions), 1);
+-- Wochenlimit 6: sieben Tage Sport, sechs zählen
+update public.rounds set config = config || '{"max_per_week": 6}' where no = 2;
+select pg_temp.als(3); do $$ declare d date := '2027-04-05'; begin while d <= '2027-04-10' loop perform pg_temp.ein(d::text); d := d + 1; end loop; end $$;
+select pg_temp.gleich('sechste Einheit zählt', (public.get_state()->'mine'->'weeks'->-1->>'n')::int, 6);
+select pg_temp.pos('Lena') as vor \gset
+select pg_temp.ein('2027-04-11'); select pg_temp.gleich('siebte zählt nicht', (public.get_state()->'mine'->'weeks'->-1->>'n')::int, 6); select pg_temp.gleich('siebte bewegt nicht', pg_temp.pos('Lena'), :vor);
 \o
 \echo ALLE REGELTESTS BESTANDEN
